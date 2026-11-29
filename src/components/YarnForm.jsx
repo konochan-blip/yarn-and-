@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import Modal from './Modal'
-import LabelReader from './LabelReader'
 import { YarnSvgSm } from '../lib/svgs'
 
 export default function YarnForm({ open, editingYarn, copyFromYarn, shops, yarnMakers, yarns, imageUsage, onSave, onClose, onMergeCount, onOpenShopSettings, onOpenYarnMakerSettings }) {
@@ -23,7 +22,6 @@ export default function YarnForm({ open, editingYarn, copyFromYarn, shops, yarnM
   const [imgFile, setImgFile] = useState(null)
   const [imgPreview, setImgPreview] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [labelReaderOpen, setLabelReaderOpen] = useState(false)
   const [similar, setSimilar] = useState([])
   const [mergeInputs, setMergeInputs] = useState({}) // id -> count string
   const imgInputRef = useRef()
@@ -109,17 +107,6 @@ export default function YarnForm({ open, editingYarn, copyFromYarn, shops, yarnM
     setMergeInputs(inputs)
   }
 
-  function handleLabelParsed(data) {
-    if (data.maker) setMaker(data.maker)
-    if (data.name) setName(data.name)
-    if (data.color) setColor(data.color)
-    if (data.colorname) setColorname(data.colorname)
-    if (data.material) setMaterial(data.material)
-    if (data.lot) setLot(data.lot)
-    if (data.price) setPrice(data.price)
-    checkSimilar(data.name || name, data.color || color)
-  }
-
   async function handleSave() {
     // duplicate check (only on new items)
     if (!editingYarn && color) {
@@ -159,7 +146,6 @@ export default function YarnForm({ open, editingYarn, copyFromYarn, shops, yarnM
   }
 
   return (
-    <>
       <Modal open={open} onClose={onClose}>
         <div className="modal-title">{editingYarn ? '毛糸を編集' : copyFromYarn ? '毛糸をコピーして追加' : '毛糸追加'}</div>
         {copyFromYarn && !editingYarn && (
@@ -177,10 +163,6 @@ export default function YarnForm({ open, editingYarn, copyFromYarn, shops, yarnM
             画像 {imageUsage.used}/{imageUsage.limit}枚（無料プラン）
           </div>
         )}
-
-        <div className="ai-btn-row">
-          <button className="btn ai" onClick={() => setLabelReaderOpen(true)}>✦ ラベル写真から自動入力</button>
-        </div>
 
         <div className="field">
           <label>名前</label>
@@ -306,8 +288,5 @@ export default function YarnForm({ open, editingYarn, copyFromYarn, shops, yarnM
           <button className="btn primary" disabled={saving} onClick={handleSave}>{saving ? '保存中…' : '保存する'}</button>
         </div>
       </Modal>
-
-      <LabelReader open={labelReaderOpen} onClose={() => setLabelReaderOpen(false)} onParsed={handleLabelParsed} />
-    </>
   )
 }

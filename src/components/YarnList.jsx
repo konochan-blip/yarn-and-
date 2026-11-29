@@ -104,7 +104,7 @@ function ViewToggle({ view, onViewChange }) {
   )
 }
 
-export default function YarnList({ yarns, works, sort, view, onSortChange, onViewChange, onOpenDetail, onOpenLabelSearch, onReorder }) {
+export default function YarnList({ yarns, works, sort, view, onSortChange, onViewChange, onOpenDetail, onReorder }) {
   const [reorderMode, setReorderMode] = useState(false)
   const sorted = getSorted(yarns, sort)
 
@@ -142,7 +142,6 @@ export default function YarnList({ yarns, works, sort, view, onSortChange, onVie
           <option value="name">名前順</option>
         </select>
         <span className="count-badge">{yarns.length}点</span>
-        <button className="btn ai" onClick={onOpenLabelSearch} style={{ whiteSpace: 'nowrap', fontSize: '11px', padding: '5px 10px' }}>✦ 検索</button>
         <ViewToggle view={view} onViewChange={handleViewChange} />
       </div>
 

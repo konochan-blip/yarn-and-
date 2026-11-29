@@ -16,7 +16,6 @@ import YarnDetail from './components/YarnDetail'
 import ToolDetail from './components/ToolDetail'
 import BookDetail from './components/BookDetail'
 import WorkDetail from './components/WorkDetail'
-import LabelSearch from './components/LabelSearch'
 import ShopSettings from './components/ShopSettings'
 import MakerSettings from './components/MakerSettings'
 import CategorySettings from './components/CategorySettings'
@@ -146,7 +145,6 @@ export default function App() {
   const [detailBook,       setDetailBook]       = useState(null)
   const [detailWork,       setDetailWork]       = useState(null)
   const [detailWorkAuthor, setDetailWorkAuthor] = useState(null)
-  const [labelSearchOpen,      setLabelSearchOpen]      = useState(false)
   const [settingsOpen,            setSettingsOpen]            = useState(false)
   const [yarnMakerSettingsOpen,   setYarnMakerSettingsOpen]   = useState(false)
   const [makerSettingsOpen,       setMakerSettingsOpen]       = useState(false)
@@ -760,7 +758,7 @@ export default function App() {
       <main className="main">
         {tab === 'yarn' && (
           <YarnList yarns={yarns} works={works} sort={yarnSort} view={yarnView} onSortChange={changeYarnSort}
-            onViewChange={changeYarnView} onOpenDetail={setDetailYarn} onOpenLabelSearch={() => setLabelSearchOpen(true)}
+            onViewChange={changeYarnView} onOpenDetail={setDetailYarn}
             onReorder={reorderYarns} />
         )}
         {tab === 'tools' && (
@@ -841,8 +839,6 @@ export default function App() {
         onOpenProfile={detailWorkAuthor ? () => { setDetailWork(null); setDetailWorkAuthor(null); setViewingProfile(detailWorkAuthor) } : undefined} />
 
       {/* Others */}
-      <LabelSearch open={labelSearchOpen} yarns={yarns}
-        onClose={() => setLabelSearchOpen(false)} onOpenDetail={setDetailYarn} />
       <ShopSettings open={settingsOpen} shops={shops}
         onClose={() => setSettingsOpen(false)} onAdd={addShop} onDelete={deleteShop} />
       <ShopSettings open={yarnMakerSettingsOpen} shops={yarnMakers}
