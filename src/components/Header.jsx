@@ -27,11 +27,31 @@ export default function Header({ profile, onOpenMyPage, onOpenSettings, onSignOu
   return (
     <>
       <header className="app-header">
-        <div className="header-left" onClick={onGoHome} style={{ cursor: onGoHome ? 'pointer' : 'default' }}>
+        <div className="header-left">
           <span className="header-eyebrow">A Notebook for Makers</span>
           <div className="app-title">Yarn<b>&amp;</b></div>
         </div>
         <div className="header-btns">
+          {/* 日記（ホーム） */}
+          {onGoHome && (
+            <button
+              onClick={onGoHome}
+              title="日記"
+              style={{
+                width: '34px', height: '34px', borderRadius: '50%',
+                border: '1.5px solid var(--border)', background: 'var(--accent-light)',
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M4 4h12l4 4v12H4z"/>
+                <path d="M16 4v4h4"/>
+                <path d="M8 11h8"/>
+                <path d="M8 15h5"/>
+              </svg>
+            </button>
+          )}
+
           {/* お知らせベル */}
           <button
             onClick={openNotices}
