@@ -570,7 +570,7 @@ export default function App() {
     const existing = data.id ? diaryEntries.find((e) => e.id === data.id) : null
     if (imgFile && !existing?.img_url) assertWithinImageLimit(1)
     const img_url = await resolveImgUrl(data, imgFile)
-    const record = { user_id: user.id, entry_date: data.entry_date, comment: data.comment, work_id: data.work_id || null, img_url }
+    const record = { user_id: user.id, entry_date: data.entry_date, comment: data.comment, work_id: data.work_id || null, yarn_ids: data.yarn_ids || [], book_ids: data.book_ids || [], tool_ids: data.tool_ids || [], img_url }
     if (data.id) {
       const { data: updated, error } = await supabase.from('diary_entries').update(record).eq('id', data.id).select().single()
       if (error) throw new Error(error.message)
@@ -850,16 +850,19 @@ export default function App() {
         workCategories={workCategories}
         onSave={saveWork} onClose={() => setWorkFormOpen(false)}
         onOpenCategorySettings={() => setCategorySettingsOpen(true)} />
-      <DiaryForm open={diaryFormOpen} editingEntry={editingDiaryEntry} works={works}
+      <DiaryForm open={diaryFormOpen} editingEntry={editingDiaryEntry} works={works} yarns={yarns} books={books} tools={tools}
         imageUsage={isPremium ? null : { used: countStoredImages(), limit: FREE_IMAGE_LIMIT }}
         onSave={saveDiaryEntry} onClose={() => setDiaryFormOpen(false)} />
 
       {/* Details */}
-      <DiaryDetail entry={detailDiaryEntry} works={works}
+      <DiaryDetail entry={detailDiaryEntry} works={works} yarns={yarns} books={books} tools={tools}
         onClose={() => setDetailDiaryEntry(null)}
         onEdit={(entry) => { setDetailDiaryEntry(null); setEditingDiaryEntry(entry); setDiaryFormOpen(true) }}
         onDelete={deleteDiaryEntry}
-        onOpenWorkDetail={setDetailWork} />
+        onOpenWorkDetail={setDetailWork}
+        onOpenYarnDetail={setDetailYarn}
+        onOpenBookDetail={setDetailBook}
+        onOpenToolDetail={setDetailTool} />
       <YarnDetail yarn={detailYarn} works={works}
         onClose={() => { setDetailYarn(null); if (returnToMyPage) { setMyPageOpen(true); setReturnToMyPage(false) } }}
         onEdit={detailYarn?.user_id === user?.id ? (yarn) => { setDetailYarn(null); setCopyFromYarn(null); setEditingYarn(yarn); setYarnFormOpen(true) } : undefined}

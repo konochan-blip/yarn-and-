@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from './Modal'
-import { WorkSvgSm } from '../lib/svgs'
+import { WorkSvgSm, YarnSvgSm, BookSvgSm, ToolSvgSm } from '../lib/svgs'
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
@@ -8,13 +8,16 @@ function formatDate(dateStr) {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
 }
 
-export default function DiaryDetail({ entry, works, onClose, onEdit, onDelete, onOpenWorkDetail }) {
+export default function DiaryDetail({ entry, works, yarns, books, tools, onClose, onEdit, onDelete, onOpenWorkDetail, onOpenYarnDetail, onOpenBookDetail, onOpenToolDetail }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   if (!entry) return null
 
   const linkedWork = works.find((w) => w.id === entry.work_id)
+  const linkedYarns = yarns.filter((y) => (entry.yarn_ids || []).includes(y.id))
+  const linkedBooks = books.filter((b) => (entry.book_ids || []).includes(b.id))
+  const linkedTools = tools.filter((t) => (entry.tool_ids || []).includes(t.id))
   const commentHtml = entry.comment
     ? entry.comment.replace(/(https?:\/\/[^\s]+)/g, (url) => `<a href="${url}" target="_blank" rel="noreferrer" style="color:#8C6272;text-decoration:underline;">${url}</a>`)
     : null
@@ -24,6 +27,25 @@ export default function DiaryDetail({ entry, works, onClose, onEdit, onDelete, o
     await onDelete(entry.id)
     setDeleting(false)
     onClose()
+  }
+
+  function LinkedRow({ title, items, FallbackSvg, onOpen }) {
+    if (items.length === 0) return null
+    return (
+      <div className="linked-section">
+        <div className="linked-title">{title}</div>
+        {items.map((item) => (
+          <div key={item.id} className="linked-item" onClick={() => { onClose(); onOpen(item) }}>
+            <div className="linked-thumb">
+              {item.img_url ? <img src={item.img_url} alt="" /> : <FallbackSvg />}
+            </div>
+            <div>
+              <div className="linked-name">{item.name || item.title || '名前なし'}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
   }
 
   return (
@@ -56,6 +78,10 @@ export default function DiaryDetail({ entry, works, onClose, onEdit, onDelete, o
           </div>
         </div>
       )}
+
+      <LinkedRow title="紐づけた毛糸" items={linkedYarns} FallbackSvg={YarnSvgSm} onOpen={onOpenYarnDetail} />
+      <LinkedRow title="紐づけた書籍" items={linkedBooks} FallbackSvg={BookSvgSm} onOpen={onOpenBookDetail} />
+      <LinkedRow title="紐づけた道具" items={linkedTools} FallbackSvg={ToolSvgSm} onOpen={onOpenToolDetail} />
 
       {onDelete && confirmDelete && (
         <div className="delete-confirm">
