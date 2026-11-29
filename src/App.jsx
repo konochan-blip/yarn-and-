@@ -8,14 +8,17 @@ import ToolsList from './components/ToolsList'
 import BooksList from './components/BooksList'
 import WorksList from './components/WorksList'
 import FeedPage from './components/FeedPage'
+import DiaryList from './components/DiaryList'
 import YarnForm from './components/YarnForm'
 import ToolForm from './components/ToolForm'
 import BookForm from './components/BookForm'
 import WorkForm from './components/WorkForm'
+import DiaryForm from './components/DiaryForm'
 import YarnDetail from './components/YarnDetail'
 import ToolDetail from './components/ToolDetail'
 import BookDetail from './components/BookDetail'
 import WorkDetail from './components/WorkDetail'
+import DiaryDetail from './components/DiaryDetail'
 import ShopSettings from './components/ShopSettings'
 import MakerSettings from './components/MakerSettings'
 import CategorySettings from './components/CategorySettings'
@@ -90,6 +93,7 @@ export default function App() {
   const [tools,      setTools]      = useState([])
   const [books,      setBooks]      = useState([])
   const [works,      setWorks]      = useState([])
+  const [diaryEntries, setDiaryEntries] = useState([])
   const [shops,      setShops]      = useState([])
   const [makers,     setMakers]     = useState([])
   const [yarnMakers, setYarnMakers] = useState([])
@@ -107,7 +111,7 @@ export default function App() {
   }, [user, urlProfile, loading]) // eslint-disable-line
 
   async function handleSignOut() { await supabase.auth.signOut() }
-  const [tab, setTab] = useState(() => localStorage.getItem('active_tab') || 'yarn')
+  const [tab, setTab] = useState(() => localStorage.getItem('active_tab') || 'diary')
   function changeTab(t) { setTab(t); localStorage.setItem('active_tab', t) }
 
   // Sort / filter
@@ -140,10 +144,13 @@ export default function App() {
   const [editingBook,   setEditingBook]   = useState(null)
   const [workFormOpen,  setWorkFormOpen]  = useState(false)
   const [editingWork,   setEditingWork]   = useState(null)
+  const [diaryFormOpen, setDiaryFormOpen] = useState(false)
+  const [editingDiaryEntry, setEditingDiaryEntry] = useState(null)
   const [detailYarn,       setDetailYarn]       = useState(null)
   const [detailTool,       setDetailTool]       = useState(null)
   const [detailBook,       setDetailBook]       = useState(null)
   const [detailWork,       setDetailWork]       = useState(null)
+  const [detailDiaryEntry, setDetailDiaryEntry] = useState(null)
   const [detailWorkAuthor, setDetailWorkAuthor] = useState(null)
   const [settingsOpen,            setSettingsOpen]            = useState(false)
   const [yarnMakerSettingsOpen,   setYarnMakerSettingsOpen]   = useState(false)
@@ -255,6 +262,9 @@ export default function App() {
       supabase.from('purchases').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
         .then(({ data: pur }) => setPurchases(pur || []))
         .catch(() => {})
+      supabase.from('diary_entries').select('*').eq('user_id', user.id).order('entry_date', { ascending: false })
+        .then(({ data: de }) => setDiaryEntries(de || []))
+        .catch(() => {})
       supabase.from('label_collections').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
         .then(({ data: lbl }) => setLabels(lbl || []))
         .catch(() => {})
@@ -361,7 +371,8 @@ export default function App() {
     const toolCount = tools.filter((t) => t.img_url).length
     const bookCount = books.filter((b) => b.img_url).length
     const workCount = works.reduce((sum, w) => sum + (w.img_url ? 1 : 0) + (w.pattern_imgs?.length || 0), 0)
-    return yarnCount + toolCount + bookCount + workCount
+    const diaryCount = diaryEntries.filter((e) => e.img_url).length
+    return yarnCount + toolCount + bookCount + workCount + diaryCount
   }
 
   // Throws if adding `delta` more images would push a free account over the limit.
@@ -554,6 +565,28 @@ export default function App() {
     if (Object.keys(deltaMap).length) await applyYarnUsageDelta(deltaMap)
   }
 
+  // ────────── Diary CRUD ─────────────────────────
+  async function saveDiaryEntry(data, imgFile) {
+    const existing = data.id ? diaryEntries.find((e) => e.id === data.id) : null
+    if (imgFile && !existing?.img_url) assertWithinImageLimit(1)
+    const img_url = await resolveImgUrl(data, imgFile)
+    const record = { user_id: user.id, entry_date: data.entry_date, comment: data.comment, work_id: data.work_id || null, img_url }
+    if (data.id) {
+      const { data: updated, error } = await supabase.from('diary_entries').update(record).eq('id', data.id).select().single()
+      if (error) throw new Error(error.message)
+      if (updated) setDiaryEntries((prev) => prev.map((e) => e.id === data.id ? updated : e))
+    } else {
+      const { data: inserted, error } = await supabase.from('diary_entries').insert([record]).select().single()
+      if (error) throw new Error(error.message)
+      if (inserted) setDiaryEntries((prev) => [...prev, inserted])
+    }
+  }
+
+  async function deleteDiaryEntry(id) {
+    await supabase.from('diary_entries').delete().eq('id', id)
+    setDiaryEntries((prev) => prev.filter((e) => e.id !== id))
+  }
+
   // ────────── Sort order ────────────────────────
   async function reorderYarns(items) {
     setYarns(items)
@@ -722,6 +755,7 @@ export default function App() {
     else if (tab === 'tools') { setEditingTool(null);  setToolFormOpen(true)  }
     else if (tab === 'books') { setEditingBook(null);  setBookFormOpen(true)  }
     else if (tab === 'works') { setEditingWork(null);  setWorkFormOpen(true)  }
+    else if (tab === 'diary') { setEditingDiaryEntry(null); setDiaryFormOpen(true) }
   }
 
   const isOwnWork = (work) => work?.user_id === user?.id
@@ -744,7 +778,8 @@ export default function App() {
     return (
       <>
         <Header profile={profile} onOpenMyPage={() => setMyPageOpen(true)} onOpenSettings={() => setSettingsOpen(true)} onSignOut={handleSignOut}
-          followNotifications={followNotifications} onMarkNotificationsRead={markNotificationsRead} onOpenProfile={setViewingProfile} />
+          followNotifications={followNotifications} onMarkNotificationsRead={markNotificationsRead} onOpenProfile={setViewingProfile}
+          onGoHome={() => changeTab('diary')} />
         <main className="main"><div className="loading">読み込み中…</div></main>
         <Dock tab={tab} onChange={changeTab} />
       </>
@@ -754,8 +789,12 @@ export default function App() {
   return (
     <>
       <Header profile={profile} onOpenMyPage={() => setMyPageOpen(true)} onOpenSettings={() => setSettingsOpen(true)} onSignOut={handleSignOut}
-        followNotifications={followNotifications} onMarkNotificationsRead={markNotificationsRead} onOpenProfile={setViewingProfile} />
+        followNotifications={followNotifications} onMarkNotificationsRead={markNotificationsRead} onOpenProfile={setViewingProfile}
+        onGoHome={() => changeTab('diary')} />
       <main className="main">
+        {tab === 'diary' && (
+          <DiaryList entries={diaryEntries} works={works} onOpenDetail={setDetailDiaryEntry} />
+        )}
         {tab === 'yarn' && (
           <YarnList yarns={yarns} works={works} sort={yarnSort} view={yarnView} onSortChange={changeYarnSort}
             onViewChange={changeYarnView} onOpenDetail={setDetailYarn}
@@ -811,8 +850,16 @@ export default function App() {
         workCategories={workCategories}
         onSave={saveWork} onClose={() => setWorkFormOpen(false)}
         onOpenCategorySettings={() => setCategorySettingsOpen(true)} />
+      <DiaryForm open={diaryFormOpen} editingEntry={editingDiaryEntry} works={works}
+        imageUsage={isPremium ? null : { used: countStoredImages(), limit: FREE_IMAGE_LIMIT }}
+        onSave={saveDiaryEntry} onClose={() => setDiaryFormOpen(false)} />
 
       {/* Details */}
+      <DiaryDetail entry={detailDiaryEntry} works={works}
+        onClose={() => setDetailDiaryEntry(null)}
+        onEdit={(entry) => { setDetailDiaryEntry(null); setEditingDiaryEntry(entry); setDiaryFormOpen(true) }}
+        onDelete={deleteDiaryEntry}
+        onOpenWorkDetail={setDetailWork} />
       <YarnDetail yarn={detailYarn} works={works}
         onClose={() => { setDetailYarn(null); if (returnToMyPage) { setMyPageOpen(true); setReturnToMyPage(false) } }}
         onEdit={detailYarn?.user_id === user?.id ? (yarn) => { setDetailYarn(null); setCopyFromYarn(null); setEditingYarn(yarn); setYarnFormOpen(true) } : undefined}
@@ -893,7 +940,7 @@ export default function App() {
         <button className="fab" onClick={handleAdd}>
           <span className="fab-icon">＋</span>
           <span className="fab-label">
-            {tab === 'yarn' ? '毛糸追加' : tab === 'tools' ? '道具追加' : tab === 'books' ? '書籍追加' : '作品追加'}
+            {tab === 'diary' ? '今日の記録' : tab === 'yarn' ? '毛糸追加' : tab === 'tools' ? '道具追加' : tab === 'books' ? '書籍追加' : '作品追加'}
           </span>
         </button>
       )}

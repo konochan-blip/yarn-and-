@@ -4,7 +4,7 @@ import { PersonSvg } from '../lib/svgs'
 
 const STORAGE_KEY = 'notices_last_read'
 
-export default function Header({ profile, onOpenMyPage, onOpenSettings, onSignOut, followNotifications = [], onMarkNotificationsRead, onOpenProfile }) {
+export default function Header({ profile, onOpenMyPage, onOpenSettings, onSignOut, followNotifications = [], onMarkNotificationsRead, onOpenProfile, onGoHome }) {
   const [open, setOpen] = useState(false)
   const [hasUnread, setHasUnread] = useState(false)
 
@@ -27,7 +27,7 @@ export default function Header({ profile, onOpenMyPage, onOpenSettings, onSignOu
   return (
     <>
       <header className="app-header">
-        <div className="header-left">
+        <div className="header-left" onClick={onGoHome} style={{ cursor: onGoHome ? 'pointer' : 'default' }}>
           <span className="header-eyebrow">A Notebook for Makers</span>
           <div className="app-title">Yarn<b>&amp;</b></div>
         </div>
